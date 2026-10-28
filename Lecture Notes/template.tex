@@ -13,29 +13,39 @@
 \usepackage[margin=1in]{geometry}
 \usepackage[Glenn]{fncychap}
 \usepackage{float}
+\usepackage{subcaption}
 
-% --- Colors, boxes, code, references ---
-\usepackage{xcolor}
+% --- Graphics ---
+%% Tikz
 \usepackage{tikz}
 \usepackage{tikz-3dplot}
 \usepackage{pgfplots}
+\tdplotsetmaincoords{73}{30}
+\usetikzlibrary{positioning,intersections,calc, shapes.arrows, decorations.markings, arrows.meta, plotmarks, hobby}
+%% Asy
+\usepackage{asymptote}
+\def\asydir{./asy/}
+%% Graphicx
+\usepackage{graphicx}
+\graphicspath{ {./assets/} }
+\pgfplotsset{compat=1.18}
+%% Chemistry
+\usepackage[version=4]{mhchem}
+\usepackage{chemfig}
+
+% --- Colors, boxes, code, references ---
+\usepackage{xcolor}
 \usepackage{varwidth}
 \usepackage{listings}
 \usepackage[most, many, breakable]{tcolorbox}
 \usepackage{hyperref}
 \usepackage[nameinlink, noabbrev]{cleveref}
 
-% --- Chemistry ---
-\usepackage[version=4]{mhchem}
-\usepackage{chemfig}
-
 \hypersetup{
 	colorlinks=true,
 	linkcolor=doc!90,
 }
 
-\pgfplotsset{compat=1.18}
-\usetikzlibrary{positioning,intersections,calc, shapes.arrows, decorations.markings, arrows.meta}
 \hbadness=99999
 \title{Lecture Notes}
 \author{Mohabeer Taij Ungnoo}
