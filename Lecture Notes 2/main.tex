@@ -1,0 +1,471 @@
+\input{template}
+\input{colors}
+\input{boxes}
+\input{macros}
+\begin{document}
+\maketitle
+
+\tableofcontents
+
+\chapter{Lennard-Jones Molecular Dynamics}
+
+Molecular dynamics (MD) is the most direct way to connect the forces between atoms
+to the properties of a material we can measure in the lab. The idea is almost
+naive: place $N$ particles in a box, give them initial velocities, and integrate
+Newton's equations of motion forward in time. If the interatomic forces are
+realistic, the trajectory of the system samples the same states a real material
+would visit, and averages over that trajectory give temperatures, pressures,
+diffusion coefficients and structure.
+
+Everything in such a simulation rests on the model for the interaction between
+particles. For noble gases such as argon, the atoms are closed-shell and
+spherically symmetric, so a pair potential that depends only on the distance
+between two atoms is a very good approximation. The Lennard-Jones potential is the
+standard choice, and it has become the ``hydrogen atom'' of molecular simulation:
+simple enough to analyse by hand, but rich enough to show a gas, a liquid, a solid
+and the transitions between them.
+
+This chapter builds up a minimal Lennard-Jones MD code in C. We start with the
+potential itself, introduce the reduced units that every simulation code uses,
+derive an integrator for the equations of motion, and finally assemble the force
+loop and check that the result conserves energy.
+
+\section{The Lennard-Jones potential}\label{sec:potential}
+
+Two neutral atoms interact through two competing effects. At short range their
+electron clouds overlap, and the Pauli exclusion principle forces electrons into
+higher-energy states; the result is a strong repulsion that rises very steeply as
+the atoms are pushed together. At long range, quantum fluctuations in one atom's
+charge distribution induce a dipole in the other, and the two dipoles attract.
+This \emph{London dispersion} attraction is weak, but it acts on every pair of
+atoms, and it is what holds liquid argon together.
+
+The simplest model that captures both effects is the Lennard-Jones potential.
+
+\dfn[Lennard-Jones potential][lj]{
+  For two particles a distance $r$ apart, the Lennard-Jones potential is
+  \begin{equation}\label{eq:lj}
+    V(r) = 4\varepsilon\left[\left(\frac{\sigma}{r}\right)^{12}
+    - \left(\frac{\sigma}{r}\right)^{6}\right],
+  \end{equation}
+  where $\varepsilon$ is the depth of the potential well and $\sigma$ is the
+  separation at which $V(\sigma) = 0$.
+}
+
+The two parameters have a clear physical meaning. The length $\sigma$ is roughly
+the diameter of an atom: two atoms closer than $\sigma$ repel each other strongly,
+so $\sigma$ sets the spacing between neighbours in the liquid and solid. The energy
+$\varepsilon$ measures how strongly a pair is bound, and it sets the temperature
+scale at which thermal motion competes with the attraction. For argon, a widely
+used parameter set is
+\[
+  \varepsilon / k_B = 119.8\,\mathrm{K}, \qquad \sigma = 0.3405\,\mathrm{nm},
+\]
+so a pair of argon atoms is bound by about $1\,\mathrm{kJ\,mol^{-1}}$, roughly a
+hundred times weaker than a typical covalent bond.
+
+\nte{
+  The $r^{-6}$ term has a physical derivation from second-order perturbation
+  theory; the $r^{-12}$ exponent does not. It was chosen because it is steep enough
+  and is simply the square of $r^{-6}$, which made it cheap to compute.
+}
+
+\Cref{fig:lj} shows the potential together with its two terms. The repulsive term
+dominates below $r \approx \sigma$ and the attractive term dominates beyond, and
+their sum has a single well between the two regimes.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.85\linewidth, height=6.5cm,
+      axis lines=left,
+      axis line style={black!70}, tick style={black!70},
+      xlabel={$r/\sigma$}, ylabel={$V/\varepsilon$,\; $F\sigma/\varepsilon$},
+      xmin=0.9, xmax=3, ymin=-2.5, ymax=3,
+      grid=major, grid style={black!12},
+      legend pos=north east,
+      legend cell align=left,
+      legend style={draw=none, fill=white, fill opacity=0.8, text opacity=1, font=\small},
+      domain=0.9:3, samples=200,
+      restrict y to domain=-20:20,
+      every axis plot/.append style={line width=1.2pt},
+      ]
+      \addplot[graph1]                 {4*(x^(-12) - x^(-6))};
+      \addplot[graph2, dashed]         {4*x^(-12)};
+      \addplot[graph3]                 {-4*x^(-6)};
+      \addplot[graph4, densely dotted] {24*(2*x^(-12) - x^(-6))/x};
+      \draw[black!50, thin, dashed] (axis cs:1.12246,-2.5) -- (axis cs:1.12246,3);
+      \node[circle, fill=graph1, inner sep=1.5pt] at (axis cs:1.12246,-1) {};
+      \draw[black!50, thin] (axis cs:1.15,-1.05) -- (axis cs:1.5,-1.75)
+        node[anchor=west, font=\small, text=black!70] {$(2^{1/6}\sigma,\,-\varepsilon)$};
+      \legend{$V$, repulsive $4r^{-12}$, attractive $-4r^{-6}$, force $F$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{The Lennard-Jones potential in reduced units, its two terms, and the
+    force from \cref{eq:force}. The dashed vertical line marks the minimum of
+    \cref{thm:ljmin}.}
+  \label{fig:lj}
+\end{figure}
+
+The bottom of the well is the equilibrium separation of an isolated pair, and its
+location follows directly from \cref{eq:lj}.
+
+\thm[Location of the minimum][ljmin]{
+  The potential in \cref{eq:lj} has a single minimum, at
+  \[
+    r_{\min} = 2^{1/6}\sigma \approx 1.122\,\sigma, \qquad
+    V(r_{\min}) = -\varepsilon.
+  \]
+}
+\prf{
+  Write $u = (\sigma/r)^6$, so that $V = 4\varepsilon(u^2 - u)$. Since $u$ is a
+  strictly decreasing function of $r > 0$, stationary points of $V(r)$ correspond
+  to those of $V(u)$. Setting $\dd V/\dd u = 4\varepsilon(2u - 1) = 0$ gives
+  $u = \tfrac12$, that is $r = 2^{1/6}\sigma$. There
+  $V = 4\varepsilon(\tfrac14 - \tfrac12) = -\varepsilon$, and
+  $\dd^2 V/\dd u^2 = 8\varepsilon > 0$, so it is a minimum.
+}
+
+In a crystal or a liquid each atom has many neighbours, so the typical
+nearest-neighbour distance is set by a compromise between many pairs rather than
+by $r_{\min}$ alone. It nevertheless lands close to it: in solid argon the
+neighbours sit at about $1.09\,\sigma$.
+
+A simulation needs forces rather than energies, since the forces are what enter
+Newton's second law. The force follows by differentiating \cref{eq:lj}.
+
+\dfn[Lennard-Jones force][force]{%
+  The magnitude of the force between the two particles, positive when repulsive, is
+  \begin{equation}\label{eq:force}
+    F(r) = -\frac{\dd V}{\dd r}
+    = \frac{24\varepsilon}{r}\left[2\left(\frac{\sigma}{r}\right)^{12}
+    - \left(\frac{\sigma}{r}\right)^{6}\right].
+  \end{equation}
+}
+
+Because $V$ has its only stationary point at $r_{\min}$, the sign of the force
+changes exactly once, which gives the expected picture of a pair of atoms
+oscillating about their equilibrium separation.
+
+\thm*[Sign of the force]{%
+  $F(r) > 0$ for $r < r_{\min}$ and $F(r) < 0$ for $r > r_{\min}$: particles
+  closer than the minimum of \cref{thm:ljmin} are pushed apart, and particles
+  further away are pulled together.
+}
+
+Note how asymmetric the force is about $r_{\min}$. On the repulsive side it grows
+like $r^{-13}$, so a modest overlap produces an enormous force; on the attractive
+side it decays like $r^{-7}$, and the strongest attraction, at
+$r \approx 1.24\,\sigma$, is only about $2.4\,\varepsilon/\sigma$. This asymmetry
+is what makes the time step in \cref{sec:integration} so important: two atoms
+that approach too far within a single step are thrown apart violently.
+
+\section{Reduced units}\label{sec:units}
+
+Physical quantities for atoms are inconveniently small in SI units. Distances are
+around $10^{-10}\,\mathrm{m}$, energies around $10^{-21}\,\mathrm{J}$ and times
+around $10^{-12}\,\mathrm{s}$, and mixing such numbers in floating-point
+arithmetic invites rounding problems and hides mistakes. Simulation codes avoid
+this by measuring every quantity in units built from the model's own parameters.
+
+For the Lennard-Jones model the natural units are $\sigma$ for length,
+$\varepsilon$ for energy and the atomic mass $m$ for mass. Every other unit is a
+combination of these three, as in \cref{tab:units}. A reduced quantity is written
+with a star, so the reduced temperature is $T^* = k_B T/\varepsilon$ and the
+reduced number density is $\rho^* = \rho\sigma^3$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Lennard-Jones reduced units, with the values for argon.}
+  \label{tab:units}
+  \begin{tabular}{lll}
+    \hline
+    Quantity    & Unit                          & Argon \\
+    \hline
+    Length      & $\sigma$                      & $0.3405\,\mathrm{nm}$ \\
+    Energy      & $\varepsilon$                 & $1.654 \times 10^{-21}\,\mathrm{J}$ \\
+    Mass        & $m$                           & $6.634 \times 10^{-26}\,\mathrm{kg}$ \\
+    Time        & $\tau = \sigma\sqrt{m/\varepsilon}$ & $2.156\,\mathrm{ps}$ \\
+    Temperature & $\varepsilon/k_B$             & $119.8\,\mathrm{K}$ \\
+    \hline
+  \end{tabular}
+\end{table}
+
+In reduced units $\varepsilon = \sigma = m = 1$, so \cref{eq:lj,eq:force} lose
+their constants entirely and the code never has to store them. A second benefit is
+less obvious but more important: the results become universal. A simulation at
+$T^* = 0.8$ and $\rho^* = 0.8$ describes \emph{every} substance that the
+Lennard-Jones model fits, and converting to argon, krypton or methane is just a
+matter of multiplying by the right unit at the end. This is the law of
+corresponding states, built directly into the arithmetic.
+
+\exm[Converting a state point to argon][argon]
+{A simulation is run at $T^* = 0.8$ and $\rho^* = 0.8$ with a time step
+  $\Delta t^* = 0.005$. What do these correspond to for argon?}
+{Using \cref{tab:units}, the temperature is
+  $T = 0.8 \times 119.8\,\mathrm{K} \approx 95.8\,\mathrm{K}$. The number density
+  is $\rho = \rho^*/\sigma^3 = 0.8/(0.3405\,\mathrm{nm})^3
+  \approx 2.03 \times 10^{28}\,\mathrm{m^{-3}}$, and multiplying by the atomic mass
+  gives a mass density of about $1340\,\mathrm{kg\,m^{-3}}$. That is close to liquid
+  argon near its boiling point, about $1400\,\mathrm{kg\,m^{-3}}$, so this state
+  point is a dense liquid. Finally,
+  $\Delta t = 0.005 \times 2.156\,\mathrm{ps} \approx 10.8\,\mathrm{fs}$.}
+
+\section{Integrating the equations of motion}\label{sec:integration}
+
+With the force between a pair in hand, the force on particle $i$ is the sum over
+all other particles $j$. Writing $\mathbf{r}_{ij} = \mathbf{r}_i - \mathbf{r}_j$
+and $r_{ij} = |\mathbf{r}_{ij}|$, the pair force acts along the line joining the
+two particles, so
+\begin{equation}\label{eq:totalforce}
+  \mathbf{F}_i = \sum_{j \neq i} F(r_{ij})\,\frac{\mathbf{r}_{ij}}{r_{ij}},
+\end{equation}
+and each particle obeys Newton's second law,
+$m\,\ddot{\mathbf{r}}_i = \mathbf{F}_i$. With $N$ particles this is a system of
+$3N$ coupled second-order differential equations, far too many to solve
+analytically for any interesting $N$. Instead we advance the positions and
+velocities in small time steps $\Delta t$.
+
+The obvious choice, the explicit Euler method, is a poor one here. It does not
+conserve energy even approximately: the total energy drifts steadily, and over the
+millions of steps of a real simulation the system heats up or cools down for
+purely numerical reasons. What MD needs is an integrator that respects the
+structure of Newton's equations, and the standard one is the velocity Verlet
+algorithm.
+
+\dfn[Velocity Verlet algorithm][verlet]{
+  Given positions $\mathbf{r}(t)$, velocities $\mathbf{v}(t)$ and accelerations
+  $\mathbf{a}(t) = \mathbf{F}(t)/m$, one step of size $\Delta t$ is
+  \begin{align}
+    \mathbf{r}(t + \Delta t) &= \mathbf{r}(t) + \mathbf{v}(t)\,\Delta t
+      + \tfrac12\,\mathbf{a}(t)\,\Delta t^2, \label{eq:verlet-r} \\
+    \mathbf{v}(t + \Delta t) &= \mathbf{v}(t)
+      + \tfrac12\left[\mathbf{a}(t) + \mathbf{a}(t + \Delta t)\right]\Delta t,
+      \label{eq:verlet-v}
+  \end{align}
+  where $\mathbf{a}(t + \Delta t)$ is computed from the new positions between the
+  two updates.
+}
+
+\Cref{eq:verlet-r} is just a Taylor expansion of the position to second order. The
+interesting part is \cref{eq:verlet-v}, which updates the velocity with the
+\emph{average} of the old and new accelerations. This makes the algorithm
+time-reversible: running it backwards with $-\Delta t$ retraces the trajectory
+exactly. It is also \emph{symplectic}, which means it preserves the geometric
+structure of Hamiltonian dynamics. The practical consequence is that the energy
+does not drift. It fluctuates around a constant value, with fluctuations that
+shrink as $\Delta t^2$.
+
+In practice the step is split into two half-kicks around a drift, which needs only
+one force evaluation per step:
+\begin{enumerate}
+  \item update the velocities by half a step,
+        $\mathbf{v} \leftarrow \mathbf{v} + \tfrac12 \mathbf{a}\,\Delta t$;
+  \item update the positions by a full step,
+        $\mathbf{r} \leftarrow \mathbf{r} + \mathbf{v}\,\Delta t$;
+  \item recompute the forces, and so $\mathbf{a}$, from the new positions;
+  \item update the velocities by the second half step,
+        $\mathbf{v} \leftarrow \mathbf{v} + \tfrac12 \mathbf{a}\,\Delta t$.
+\end{enumerate}
+Substituting step 1 into step 2 recovers \cref{eq:verlet-r}, and steps 1 and 4
+together give \cref{eq:verlet-v}.
+
+\ctn{
+  The time step must be small compared with the fastest motion in the system,
+  which for Lennard-Jones atoms is a collision on the steep repulsive wall. A value
+  of $\Delta t^* = 0.005$ is a safe default in liquids. If the total energy
+  shows a systematic drift rather than small fluctuations, the time step is too
+  large.
+}
+
+\section{Implementation in C}\label{sec:impl}
+
+Evaluating \cref{eq:totalforce} for every pair costs $\mathcal{O}(N^2)$
+operations, but most of those pairs contribute almost nothing: at $r = 2.5\sigma$
+the potential is already below $2\%$ of the well depth. Simulations therefore
+ignore all pairs beyond a cutoff radius $r_c$.
+
+\ctn{Simply setting $V = 0$ for $r > r_c$ makes the potential jump by
+  $V(r_c)$ at the cutoff, so energy is not conserved when a pair crosses it. The
+  standard fix is to use the \emph{shifted} potential $V(r) - V(r_c)$ inside the
+  cutoff, which is continuous. With the common choice $r_c = 2.5\sigma$, the shift
+  is $V(r_c) \approx -0.0163\,\varepsilon$.}
+
+The shift only changes the energy, not the force, so the trajectories are the same
+as for the truncated potential; what changes is that the reported energy is now a
+conserved quantity we can use to check the integrator. The function
+\piton{lj_eval} below returns the shifted potential and the force from
+\cref{eq:force} for a single pair.
+
+\begin{code}
+  #include <math.h>
+
+  typedef struct {
+    double rc;    /* cutoff radius             */
+    double v_rc;  /* V(rc), subtracted to shift */
+  } lj_params;
+
+  static double lj_v(double r) {
+    double sr6 = pow(1.0 / r, 6);
+    return 4.0 * (sr6 * sr6 - sr6);
+  }
+
+  lj_params lj_init(double rc) {
+    return (lj_params){ .rc = rc, .v_rc = lj_v(rc) };
+  }
+
+  void lj_eval(const lj_params *p, double r, double *v, double *f) {
+    if (r >= p->rc) { *v = 0.0; *f = 0.0; return; }
+    double inv_r2 = 1.0 / (r * r);
+    double sr6 = inv_r2 * inv_r2 * inv_r2;   /* (1/r)^6 without pow() */
+    *v = 4.0 * (sr6 * sr6 - sr6) - p->v_rc;
+    *f = 24.0 * (2.0 * sr6 * sr6 - sr6) / r;
+  }
+\end{code}
+
+\nte{Inside \piton{lj_eval}, $r^{-6}$ is built from $r^{-2}$ by two
+  multiplications instead of a call to \piton{pow}, which is much slower. In a full
+  simulation you would go further and pass $r^2$ directly, since the cutoff test
+  $r^2 < r_c^2$ then needs no square root at all.}
+
+\subsection{Periodic boundaries}\label{sec:pbc}
+
+A simulation can only hold a few thousand to a few million atoms, which is
+nowhere near a macroscopic sample. If the atoms sat in a box with hard walls, a
+large fraction of them would be next to a wall, and the results would describe a
+surface rather than a bulk liquid. The standard solution is to surround the box
+with infinitely many copies of itself. An atom that leaves through one face
+re-enters through the opposite one, and there are no walls at all.
+
+\dfn[Minimum image convention][minimage]{
+  In a cubic periodic box of side $L$, each component of the separation between two
+  particles is replaced by the nearest periodic copy,
+  \[
+    x_{ij} \leftarrow x_{ij} - L \,\operatorname{round}\!\left(\frac{x_{ij}}{L}\right),
+  \]
+  so that every component lies between $-L/2$ and $L/2$.
+}
+
+Each pair then interacts only through its closest images. This is consistent with
+the cutoff only if $r_c \le L/2$; otherwise a particle could interact with two
+images of the same neighbour.
+
+\subsection{The force loop}\label{sec:forceloop}
+
+The function below puts \cref{eq:totalforce} and \cref{dfn:minimage} together. It
+loops over each pair once, works with $r^2$ throughout as the note above suggests,
+and uses Newton's third law to update both particles of a pair at the same time,
+which halves the work.
+
+\begin{code}
+  /* Accumulate LJ forces on all particles; returns the potential energy. */
+  double compute_forces(int n, const double (*x)[3], double (*f)[3],
+                        double L, const lj_params *p) {
+    double rc2 = p->rc * p->rc, epot = 0.0;
+    for (int i = 0; i < n; ++i)
+      f[i][0] = f[i][1] = f[i][2] = 0.0;
+
+    for (int i = 0; i < n - 1; ++i) {
+      for (int j = i + 1; j < n; ++j) {
+        double d[3], r2 = 0.0;
+        for (int k = 0; k < 3; ++k) {
+          d[k] = x[i][k] - x[j][k];
+          d[k] -= L * round(d[k] / L);          /* minimum image */
+          r2 += d[k] * d[k];
+        }
+        if (r2 >= rc2) continue;
+
+        double inv_r2 = 1.0 / r2;
+        double sr6 = inv_r2 * inv_r2 * inv_r2;
+        double fr = 24.0 * (2.0 * sr6 * sr6 - sr6) * inv_r2;   /* F(r)/r */
+        for (int k = 0; k < 3; ++k) {
+          f[i][k] += fr * d[k];
+          f[j][k] -= fr * d[k];                 /* Newton's third law */
+        }
+        epot += 4.0 * (sr6 * sr6 - sr6) - p->v_rc;
+      }
+    }
+    return epot;
+  }
+\end{code}
+
+The trick in the inner loop is the variable \piton{fr}. Multiplying the force
+direction $\mathbf{r}_{ij}/r_{ij}$ by $F(r_{ij})$ would need $r_{ij}$ itself, and
+so a square root. But $F(r)/r$ contains only even powers of $r$, so it can be
+computed from $r^2$ directly and multiplied by the components of
+$\mathbf{r}_{ij}$.
+
+With the forces available, one velocity Verlet step is a direct translation of the
+four stages in \cref{sec:integration}, with $m = 1$ so that accelerations equal
+forces.
+
+\begin{code}
+  double verlet_step(int n, double (*x)[3], double (*v)[3], double (*f)[3],
+                     double dt, double L, const lj_params *p) {
+    for (int i = 0; i < n; ++i)
+      for (int k = 0; k < 3; ++k) {
+        v[i][k] += 0.5 * dt * f[i][k];          /* half kick */
+        x[i][k] += dt * v[i][k];                /* drift     */
+      }
+    double epot = compute_forces(n, (const double (*)[3]) x, f, L, p);
+    for (int i = 0; i < n; ++i)
+      for (int k = 0; k < 3; ++k)
+        v[i][k] += 0.5 * dt * f[i][k];          /* half kick */
+    return epot;
+  }
+\end{code}
+
+\section{Checking the simulation}\label{sec:checks}
+
+A simulation that runs without crashing is not necessarily correct, and the errors
+in MD codes are often silent. The best single check is the total energy
+$E = K + U$, where $K = \tfrac12 m\sum_i |\mathbf{v}_i|^2$ is the kinetic energy and
+$U$ is the potential energy returned by \piton{compute_forces}. For an isolated
+system with a symplectic integrator, $E$ should fluctuate slightly but show no
+trend. A steady drift points to a time step that is too large, a force that does
+not match its potential, or a missing shift at the cutoff.
+
+The kinetic energy also defines the instantaneous temperature through the
+equipartition theorem,
+\begin{equation}\label{eq:temp}
+  T = \frac{2K}{N_f k_B}, \qquad N_f = 3N - 3,
+\end{equation}
+where three degrees of freedom are subtracted because the total momentum is
+conserved and the centre of mass does not move. Unlike $E$, the temperature is not
+conserved; it fluctuates as energy moves between kinetic and potential forms, and
+it is the time average of \cref{eq:temp} that corresponds to the thermodynamic
+temperature.
+
+A second useful check is to test the force routine on a case small enough to work
+by hand, such as a single pair.
+
+\exm[Evaluating a pair][pair]
+{Two particles are $r = 1.5\sigma$ apart. Using \cref{eq:lj,eq:force} in reduced
+  units, find $V$ and $F$. Is the force attractive or repulsive?}
+{With $\sigma/r = 2/3$, we have $(\sigma/r)^6 = 64/729 \approx 0.08779$ and
+  $(\sigma/r)^{12} \approx 0.00771$. Then
+  \begin{align*}
+    V &= 4(0.00771 - 0.08779) \approx -0.320\,\varepsilon, \\
+    F &= \frac{24}{1.5}(2 \times 0.00771 - 0.08779) \approx -1.158\,\varepsilon/\sigma.
+  \end{align*}
+  $F < 0$, so the force is attractive, as \cref{thm:ljmin} predicts for
+  $r > r_{\min} \approx 1.122\sigma$. Calling \piton{lj_eval} with $r = 1.5$
+  gives the same force, and $V$ shifted up by $0.0163$.}
+
+The same pair also gives a check on \piton{compute_forces}: placed at
+$(0,0,0)$ and $(1.5,0,0)$ in a large box, the first particle should feel a force
+of $+1.158$ in the $x$ direction and the second $-1.158$, pulling them together.
+Placing the second particle at $(L - 1.5, 0, 0)$ instead should give the same
+forces with the signs swapped, since its nearest image is now on the other side;
+this one test exercises the minimum image convention, the cutoff and Newton's
+third law at once.
+
+\nte{
+  The $\mathrm{O}(N^2)$ pair loop is fine for a few thousand atoms, but it becomes
+  the bottleneck long before memory does. Production codes use cell lists or
+  neighbour lists to find only the pairs within $r_c$, which brings the cost down
+  to $\mathrm{O}(N)$.
+}
+
+\end{document}

@@ -1,0 +1,104 @@
+% \newtcbtheorem[setup]{environment}{display name}{box style}{label prefix}
+
+% Definition
+\newtcbtheorem[number within=chapter, crefname={Definition}{Definitions}]
+{definition}{Definition}{
+  breakable, sharp corners, boxrule=0pt, colframe=accent,
+  colback=bgcolor, colbacktitle=accent, coltitle=white,
+  fonttitle=\bfseries
+}{dfn}
+
+\NewDocumentCommand{\dfn}{O{} O{} +m}{%
+  \begin{definition}{#1}{#2}#3\end{definition}%
+}
+
+
+% Theorem
+\newtcbtheorem[number within=chapter, crefname={Theorem}{Theorems}]
+{theorem}{Theorem}{
+  breakable, sharp corners, boxrule=0pt, leftrule=3pt,
+  colframe=accent, colback=bgcolor,
+  coltitle=accent, fonttitle=\bfseries,
+  attach title to upper, after title={.\enspace},
+  separator sign={}, description delimiters={(}{)},
+}{thm}
+
+\NewDocumentCommand{\thm}{O{} O{} +m}{%
+  \begin{theorem}{#1}{#2}#3\end{theorem}%
+}
+
+
+% Example question
+\newtcolorbox{examplequestion}{
+  enhanced, breakable, frame hidden, sharp corners, colback=bgcolor,
+  coltitle=accent, fonttitle=\bfseries, attach title to upper, after title={:\enspace},
+  title={Question}, before skip = 0pt
+}
+\NewDocumentCommand{\exmq}{+m}{
+  \begin{examplequestion}#1\end{examplequestion}
+}
+
+% Example
+\newtcbtheorem[number within=chapter, crefname={Example}{Examples}]
+{example}{Example}{
+  enhanced, breakable, frame hidden, colback=white,
+  borderline north={0.8pt}{0pt}{accent}, borderline south={0.8pt}{0pt}{accent},
+  left=0pt, right=0pt,
+  separator sign={}, description delimiters={(}{)},
+  fonttitle=\bfseries, coltitle=accent,
+  attach boxed title to top left,
+  boxed title style={empty, left=0pt, right=0pt, top=0pt, bottom=0pt},
+}{exm}
+
+\NewDocumentCommand{\exm}{O{} O{} +m +m}{
+  \begin{example}{#1}{#2}\exmq{#3}#4\end{example}
+}
+
+% Proof
+\newtcolorbox{proof}{
+  breakable, sharp corners, boxrule=0pt, leftrule=0.8pt,
+  colframe=accent2, colback=white, left=6pt,
+  before upper={\textit{Proof.}\enspace}, after upper={\hfill$\square$}
+}
+
+\NewDocumentCommand{\prf}{+m}{
+  \begin{proof}#1\end{proof}
+}
+
+% Note
+\newtcolorbox{note}{
+  enhanced, breakable, frame hidden, colback=bgcolor,
+  title={Note}, attach title to upper, after title={.\enspace},
+  fonttitle=\bfseries, coltitle=accent,
+  overlay={\draw[accent, line width=1pt]
+    ([yshift=-4mm]frame.north west) |- ([xshift=4mm]frame.north west);
+    \draw[accent, line width=1pt]
+  ([yshift=4mm]frame.south east) |- ([xshift=-4mm]frame.south east);}
+}
+
+\NewDocumentCommand{\nte}{+m}{
+  \begin{note}#1\end{note}
+}
+
+% Note
+\newtcolorbox{caution}{
+  enhanced, breakable, frame hidden, colback=bgcolor,
+  title={Caution}, attach title to upper, after title={.\enspace},
+  fonttitle=\bfseries, coltitle=accent2,
+  overlay={\draw[accent2, line width=1pt]
+    ([yshift=-4mm]frame.north west) |- ([xshift=4mm]frame.north west);
+    \draw[accent2, line width=1pt]
+  ([yshift=4mm]frame.south east) |- ([xshift=-4mm]frame.south east);}
+}
+
+\NewDocumentCommand{\ctn}{+m}{
+  \begin{caution}#1\end{caution}
+}
+
+% Code
+\NewPitonEnvironment{code}{O{}}
+{\PitonOptions{#1}%
+  \begin{tcolorbox}[enhanced, breakable, sharp corners, boxrule=0.4pt,
+    colback=codebg, colframe=codeframe, left=7mm]%
+  \color{codeidentifier}}
+{\end{tcolorbox}}
