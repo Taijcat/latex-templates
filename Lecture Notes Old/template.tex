@@ -1,0 +1,52 @@
+\documentclass{report}
+
+% --- Core math ---
+\usepackage{amsmath, amsfonts, amssymb, mathtools}
+\usepackage[varbb]{newpxmath}   % optional: nicer math font; drop if you don't want it
+\usepackage{microtype}
+\usepackage{xparse}
+\usepackage{enumitem}
+\usepackage{siunitx}
+
+
+% --- Layout ---
+\usepackage[margin=1in]{geometry}
+\usepackage[Glenn]{fncychap}
+\usepackage{float}
+\usepackage{subcaption}
+
+% --- Graphics ---
+%% Tikz
+\usepackage{tikz}
+\usepackage{tikz-3dplot}
+\usepackage{pgfplots}
+\tdplotsetmaincoords{73}{30}
+\usetikzlibrary{positioning,intersections,calc, shapes.arrows, decorations.markings, arrows.meta, plotmarks, hobby}
+%% Asy
+\usepackage{asymptote}
+\def\asydir{./asy/}
+%% Graphicx
+\usepackage{graphicx}
+\graphicspath{ {./assets/} }
+\pgfplotsset{compat=1.18}
+%% Chemistry
+\usepackage[version=4]{mhchem}
+\usepackage{chemfig}
+
+% --- Colors, boxes, code, references ---
+\usepackage{xcolor}
+\usepackage{varwidth}
+\usepackage{listings}
+\usepackage[most, many, breakable]{tcolorbox}
+\usepackage{hyperref}
+\usepackage[nameinlink, noabbrev]{cleveref}
+
+\hypersetup{
+	colorlinks=true,
+	linkcolor=doc!90,
+}
+
+\hbadness=99999
+\title{Lecture Notes}
+\author{Mohabeer Taij Ungnoo}
+\date{}

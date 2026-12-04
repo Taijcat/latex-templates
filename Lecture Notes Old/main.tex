@@ -1,0 +1,256 @@
+\input{template}
+\input{boxes}
+\input{macros}
+
+% Not yet in template.tex - added here for this reference doc
+\usepackage[version=4]{mhchem}
+\usepackage{chemfig}
+
+\begin{document}
+\maketitle
+
+\section{Theorem-family boxes}
+
+\thm{Fundamental Theorem of Calculus}{
+}
+
+\cor{Constant Antiderivatives}{
+	If $F$ and $G$ are both antiderivatives of $f$ on an interval $I$,
+	then $F - G$ is constant on $I$.
+}
+
+\mlemma{Bounded Monotone Sequences}{
+	Every bounded, monotone sequence of real numbers converges.
+}
+
+\clm{Sum of Two Evens}{is even}{
+	Let $a, b$ be even integers. Then $a + b$ is even, since
+	$a = 2m$ and $b = 2n$ for some $m, n \in \mathbb{Z}$, so
+	$a + b = 2(m+n)$.
+}
+
+\ex{Evaluating a Limit}{
+	Compute $\displaystyle\lim_{x \to 0} \frac{\sin x}{x}$.
+	By the squeeze theorem, this limit equals $1$.
+}
+
+\dfn{Continuity}{
+	A function $f$ is \emph{continuous} at $a$ if
+	$\displaystyle\lim_{x \to a} f(x) = f(a)$.
+}
+
+\rmk{On Notation}{
+	See above for the formal definition of continuity used
+	throughout these notes.
+}
+
+\qst{Open Problem}{
+	Does the Collatz conjecture hold for all positive integers?
+}
+
+\nt{
+	Boxes that share the \texttt{cmtleftthm} style (theorem, corollary, lemma,
+	claim, remark) are numbered within the section and share the \texttt{th}
+	label family; \texttt{definition} and \texttt{question} use their own
+	\texttt{def}/\texttt{qst} prefixes instead.
+}
+
+\begin{codeblock}{Python}
+def is_prime(n):
+    if n < 2:
+        return False
+    for k in range(2, int(n**0.5) + 1):
+        if n % k == 0:
+            return False
+    return True
+\end{codeblock}
+
+\section{Macros}
+Units:
+\[\qty{1.00}{\m}, \qty{0.500}{\atm}, \qty[mode = text]{1.23}{J.mol^{-1}.K^{-1}} , \qty[per-mode = fraction]{1,345}{\coulomb\per\mole}, \qtylist{10;30;45}{\metre}, \qtyproduct{10 x 30 x 45}{\metre}, \qtyrange{10}{30}{\metre},\qty{19.5}{\centi\metre}\]
+\subsection{Derivatives}
+
+Ordinary derivative, with and without an explicit function:
+\begin{itemize}
+	\item \verb|\dv{x}{f}| \quad $\to$ \quad $\dv{x}{f}$
+	\item \verb|\dv{x}| \quad $\to$ \quad $\dv{x}\left(x^2 + 3x\right)$
+	\item \verb|\dv[2]{x}{f}| \quad $\to$ \quad $\dv[2]{x}{f}$
+	\item \verb|\dv[3]{x}| \quad $\to$ \quad $\dv[3]{x}\left(\sin x\right)$
+\end{itemize}
+
+Partial derivative, same four forms:
+\begin{itemize}
+	\item \verb|\ddv{x}{f}| \quad $\to$ \quad $\ddv{x}{f}$
+	\item \verb|\ddv{y}| \quad $\to$ \quad $\ddv{y}\left(x^2 y + \sin(y)\right)$
+	\item \verb|\ddv[2]{x}{\sin(x) + 7y}| \quad $\to$ \quad $\ddv[2]{x}{\sin(x) + 7y}$
+	\item \verb|\ddv[2]{y}| \quad $\to$ \quad $\ddv[2]{y}\left(x^2 y^3\right)$
+\end{itemize}
+
+A mixed use, e.g. writing out a Laplacian in two variables:
+\[\ddv[2]{x}{u} + \ddv[2]{y}{u} = 0\]
+
+\subsection{QoL}
+\[\(\frac{1}{2}\)\]
+
+\section{Examples}
+\subsection{mchem}
+
+Simple molecular formulas: \ce{H2O}, \ce{CO2}, \ce{C6H12O6}.
+Balanced reaction with an arrow:
+\[\ce{2H2 + O2 -> 2H2O}\]
+
+Reversible reaction (equilibrium arrows):
+\[\ce{CO2 + H2O <=> H2CO3}\]
+
+Reaction with states of matter:
+\[\ce{Na(s) + H2O(l) -> NaOH(aq) + 1/2 H2(g)}\]
+
+Ions: \ce{Na+}, \ce{Cl-}, \ce{SO4^2-}, \ce{Fe^3+}.
+
+Precipitation reaction:
+\[\ce{Ag+ + Cl- -> AgCl v}\]
+
+Isotope notation:
+\[\ce{^{14}_6C ->[\beta^-] \, ^{14}_7N}\]
+
+\[\ce{N2 + 3H2 <=>[$K_c$] 2NH3}\]
+
+\subsection{chemfig}
+
+Molecules drawn as a chain of bonded groups:
+\[\chemfig{CH_2=CH-OH}\]
+\[\chemfig{CH~CH}\]
+
+Benzene, drawn as a hexagon with alternating double bonds:
+\[\chemfig{*6(=-=-=-)}\]
+
+Benzene, drawn with the circle:
+\[\chemfig{**6(------)}\]
+
+
+Isobutane, using parentheses to branch off the main chain:
+\[\chemfig{CH_3-CH(-[2]CH_3)-CH_3}\]
+
+\subsubsection{Mechanisms}
+Reaction mechanisms involving resonance
+\begin{center}
+  \schemestart
+  \chemfig{H_3C-[:30]C(=[:90]\Charge{0=\:, 180=\:}{O})-[:-30]CH_3}
+  \arrow{->}
+  \chemfig{@{c1}\charge{90:1pt=\:}{C}(-[:-120]H)(-[:-60]H)-[@{cb1}:30]C(=[@{ob1}:90]@{o1}\Charge{0=\:, 180=\:}{O})-[:-30]CH_3}
+  \arrow{<->}
+  \chemfig{@{c2}C(-[:-120]H)(-[:-60]H)=[@{cb2}:30]C(-[@{ob2}:90]@{o2}\Charge{0=\:, 90=\:, 180=\:}{O})-[:-30]CH_3}
+  \schemestop
+  \chemmove{
+    % Molecule 1
+    \node at ($(c1) + (-6pt, 9pt)$) {$\ominus$};
+    \draw[shorten >=2pt] ($(c1) + (0, 7pt)$) .. controls +(90:0.5) and +(135:0.1) .. (cb1);
+    \draw[shorten >=2pt] ($(ob1) + (2pt, 0)$) .. controls +(0:0.5) and +(-45:7pt) .. (o1);
+    % Molecule 2
+    \node at ($(o2) + (6pt, 9pt)$) {$\ominus$};
+    \draw[shorten <=2pt] (cb2) .. controls +(135:0.1) and +(90:0.5) .. ($(c2) + (0, 5pt)$);
+    \draw[shorten <=2pt] (o2) .. controls +(0:1) and +(0:0.5) .. ($(ob2) + (2pt, 0)$);
+  }
+\end{center}
+
+\subsection{tikz}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale=0.75]
+  % Axes
+  \draw[->] (-0.2,-3.2) -- (-0.2,3.0) node[above] {$PE$};
+  \draw[->] (-0.2,0) -- (7.2,0);
+  \node[right] at (5.6,0.6) {\textit{Distance of}};
+  \node[right] at (5.6,0.1) {\textit{separation}};
+
+   \latticelabels{0}{6}{-3}{3}
+
+  % Tick labels
+  \node[left] at (-0.3,0) {$0$};
+  \node[left] at (-0.3,1.8) {$+$};
+  \node[left] at (-0.3,-1.8) {$-$};
+
+  % Curve defined by points and tangent angles
+  % P1 (0.0,2.8): leaves steeply downward (-80 deg)
+  % P2 (1.6,-2.5): horizontal tangent (minimum), arrives at 180 and leaves at 0
+  % P3 (6.6,-0.05): arrives horizontally from the left
+  \draw[thick] (0.0,2.8)
+    to[out=-80, in=180] (1.6,-2.5)
+    to[out=0,   in=180] (6.6,-0.05);
+\end{tikzpicture}
+\caption{Potential energy as a function of distance of separation between two molecules.}
+\label{fig:pe}
+\end{figure}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale = 0.5]
+  \begin{axis}[
+    axis lines=middle,
+    xlabel={$x$}, ylabel={$\sin x$},
+    domain=0:2*pi, samples=100,
+    xtick={0,pi/2,pi,3*pi/2,2*pi},
+    xticklabels={$0$,$\frac{\pi}{2}$,$\pi$,$\frac{3\pi}{2}$,$2\pi$},
+    ymin=-1.3, ymax=1.3 ]
+    \addplot[thick, blue] {sin(deg(x))};
+  \end{axis}
+\end{tikzpicture}
+\caption{The sine function.}
+\end{figure}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale = 0.75]
+  \begin{axis}[
+    axis lines=middle,
+    xlabel={$V$}, ylabel={$p$},
+    domain=0:2, samples=100,
+    ymin=0, ymax=4,
+    xmin=0, xmax = 4,
+    xtick = 1.5, ytick = 2,
+    xticklabels = {$V_C$},
+    yticklabels = {$P_C$},
+    clip = false
+    ]
+    \draw[name path=pres,dashed]    (.4,.2) .. controls ++(.2,1) and ++(-.5,0) ..
+      (1.5,2) node[below]{X} node[circle, fill, inner sep = 1.5]{} .. controls ++(.5,0) and ++(-1.5,.5) .. 
+      (3.8,.2) ;
+    \path[name path = L] (0,1.2) --++ (4,0);
+    \path[name intersections = {of = L and pres}];
+    \coordinate (B) at (intersection-1);
+    \coordinate (A) at (intersection-2);
+    \draw (B) node[circle, fill, inner sep = 1.5pt]{} node[left]{B}-- (A) node[circle, fill, inner sep = 1.5pt]{} node[right]{A};
+    \draw[dashed] (1.5,0) -- (1.5, 2);
+    \draw[dashed] (0,2) -- (1.5, 2);
+
+    \draw[blue] (0.5, 3.5) .. controls ++ (0.1, -1.5) and ++(-0.2, 0) .. (1.5, 2) .. controls ++(0.5, 0) and ++(-1, 0.2) .. (3.8, 0.7) node at ++(0:1em){$T_C$};
+    \draw (0.4, 3.5) to[bend right = 7] (B) -- (A) to[bend right = 10] (3.8, 0.4) node[right]{$T_1$};
+    \draw (0.6, 3.5) to[bend right = 17] (3.8, 1) node[right]{$T_2$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Multiple isotherms of a typical real gas.}
+\end{figure}
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[scale = 0.75]
+  \begin{axis}[
+    axis lines=middle,
+    xlabel={$V$}, ylabel={$U$},
+    domain=0:2, samples=100,
+    ymin=0, ymax=4,
+    xmin=0, xmax = 4,
+    clip = false,
+    ticks = none
+    ]
+    \draw[postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}] (1,1) -- (3,3) node [pos=0.5, above left]{$P_1$};
+    \draw[blue, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}] (1,1) .. controls +(0:1) and +(-90:1) .. (3,3) node [pos=0.5, below right, black]{$P_2$};
+    \draw (1,1) node[circle, fill, inner sep = 1.5pt]{} node[left]{$S_1$};
+    \draw (3,3) node[circle, fill, inner sep = 1.5pt]{} node[right]{$S_2$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Different paths between 2 states.}
+\end{figure}
+
+\end{document}
