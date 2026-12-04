@@ -1,2 +1,32 @@
+% Non-Italicised Maths Mode Characters
 \newcommand{\dd}{\mathop{}\!\mathrm{d}}
 \newcommand{\ee}{\mathrm{e}}
+
+% Bracket QOL
+\newcommand{\lb}{\left(}
+\newcommand{\rb}{\right)}
+\NewDocumentCommand{\lrb}{m}{
+  \lb #1 \rb
+}
+
+\newcommand{\lsb}{\left[}
+\newcommand{\rsb}{\right]}
+\NewDocumentCommand{\lrsb}{m}{
+  \lsb #1 \rsb
+}
+
+% Derivatives
+\NewDocumentCommand{\dv}{O{} m}{
+  \frac{\dd #1}{\dd #2}
+}
+\NewDocumentCommand{\dvn}{O{} O{} m}{
+  \frac{\dd^#1 #2}{\dd #3^#1}
+}
+
+% Partial Derivatives
+\NewDocumentCommand{\ddv}{O{} m}{
+  \frac{\partial #1}{\partial #2}
+}
+\NewDocumentCommand{\ddvn}{O{} O{} m}{
+  \frac{\partial^#1 #2}{\partial #3^#1}
+}
