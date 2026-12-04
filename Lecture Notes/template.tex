@@ -1,19 +1,37 @@
 \documentclass{report}
 
-% --- Core math ---
-\usepackage{amsmath, amsfonts, amssymb, mathtools}
-\usepackage[varbb]{newpxmath}   % optional: nicer math font; drop if you don't want it
-\usepackage{microtype}
-\usepackage{xparse}
-\usepackage{enumitem}
-\usepackage{siunitx}
-
-
 % --- Layout ---
+%% Core
+\usepackage{amsmath, amsfonts, amssymb, mathtools}
 \usepackage[margin=1in]{geometry}
-\usepackage[Glenn]{fncychap}
 \usepackage{float}
 \usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xparse}
+\usepackage{parskip}
+
+% Heading Fuckery
+\usepackage{silence}
+\WarningFilter{latex}{Command \underbar  has changed}
+\WarningFilter{latex}{Command \underline  has changed}
+\usepackage{sectsty}
+\usepackage[Glenn]{fncychap}
+
+%% Font
+\usepackage{fontspec}
+\usepackage[warnings-off={mathtools-colon,mathtools-overbracket}]{unicode-math}
+\setmainfont{Libertinus Serif}
+\setsansfont{Libertinus Sans}
+\setmonofont{IBM Plex Mono}[Scale=MatchLowercase]
+\setmathfont{Libertinus Math}
+\newfontfamily\displayfont{LibertinusSerifDisplay-Regular}
+\newfontfamily\semiboldfont{LibertinusSerif-Semibold}
+
+
+%% Units
+\usepackage{siunitx}
+\sisetup{mode=match, propagate-math-font=true, reset-math-version=false, reset-text-family=false}
 
 % --- Graphics ---
 %% Tikz
@@ -33,20 +51,32 @@
 \usepackage[version=4]{mhchem}
 \usepackage{chemfig}
 
-% --- Colors, boxes, code, references ---
+% --- Misc ---
+%% Boxes
 \usepackage{xcolor}
 \usepackage{varwidth}
 \usepackage{listings}
 \usepackage[most, many, breakable]{tcolorbox}
+\usepackage{comment}
+\usepackage{piton}
+
+%% References
 \usepackage{hyperref}
 \usepackage[nameinlink, noabbrev]{cleveref}
 
-\hypersetup{
-	colorlinks=true,
-	linkcolor=doc!90,
+% --- Settings ---
+\PitonOptions{
+  language = C,     % default; override per block
+  line-numbers,
+  break-lines,           % wrap long lines instead of overflowing
+  tabs-auto-gobble,      % strip common leading indentation
 }
 
+
 \hbadness=99999
-\title{Lecture Notes}
+\title{
+  SAMPLE: Molecular Dynamics\\
+  {\large Lennard-Jones Simulation}
+}
 \author{Mohabeer Taij Ungnoo}
 \date{}
